@@ -1,0 +1,16 @@
+{
+  "name": "fridgebot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Snap a photo of your fridge, get recipe suggestions",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "PORT=3001 node server.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.110.0",
+    "express": "^4.21.0",
+    "express-rate-limit": "^8.5.2"
+  }
+}

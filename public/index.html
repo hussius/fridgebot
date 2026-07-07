@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1c3a2a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>FridgeBot — what can I cook?</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧊</text></svg>" />
+</head>
+<body>
+  <header>
+    <h1>🧊 FridgeBot</h1>
+    <p class="tagline">Snap your fridge. Get dinner ideas.</p>
+  </header>
+
+  <main>
+    <!-- Step 1: photo -->
+    <section id="step-photo" class="card">
+      <h2><span class="step-num">1</span> Photograph your fridge</h2>
+      <label class="photo-button" for="photo-input">
+        📷 Add photo(s)
+      </label>
+      <input type="file" id="photo-input" accept="image/*" multiple hidden />
+      <p class="hint">Take several for better coverage: main compartment, door shelves, freezer, pantry…</p>
+      <ul id="photo-grid" class="photo-grid"></ul>
+      <div id="analyze-status" class="status" hidden></div>
+    </section>
+
+    <!-- Step 2: confirm ingredients -->
+    <section id="step-ingredients" class="card" hidden>
+      <h2><span class="step-num">2</span> Confirm ingredients</h2>
+      <p class="hint" id="analyze-notes"></p>
+      <p class="hint">Tap ✕ to remove mistakes, add anything the camera missed.</p>
+      <ul id="ingredient-chips" class="chips"></ul>
+      <form id="add-ingredient-form" class="add-row">
+        <input type="text" id="add-ingredient-input" placeholder="Add ingredient…" autocomplete="off" />
+        <button type="submit">Add</button>
+      </form>
+
+      <details id="pantry-details">
+        <summary>🧂 Pantry &amp; staples (<span id="pantry-count">0</span> selected)</summary>
+        <p class="hint">Tick what you have at home — spices, dry goods, basics. Saved for next time.</p>
+        <ul id="pantry-chips" class="chips pantry"></ul>
+        <form id="add-pantry-form" class="add-row">
+          <input type="text" id="add-pantry-input" placeholder="Add pantry item…" autocomplete="off" />
+          <button type="submit">Add</button>
+        </form>
+      </details>
+
+      <button id="get-recipes" class="primary">🍳 Suggest recipes</button>
+      <div id="recipes-status" class="status" hidden></div>
+    </section>
+
+    <!-- Step 3: recipes -->
+    <section id="step-recipes" class="card" hidden>
+      <h2><span class="step-num">3</span> Recipes</h2>
+      <div id="recipe-list"></div>
+    </section>
+
+    <!-- Shopping list -->
+    <section id="step-shopping" class="card" hidden>
+      <h2>🛒 Shopping list</h2>
+      <ul id="shopping-list"></ul>
+      <button id="clear-shopping" class="ghost">Clear list</button>
+    </section>
+  </main>
+
+  <footer>
+    <button id="start-over" class="ghost" hidden>↺ Start over with a new photo</button>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

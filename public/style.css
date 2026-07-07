@@ -1,0 +1,202 @@
+:root {
+  --bg: #10241a;
+  --card: #1c3a2a;
+  --card-soft: #24473500;
+  --ink: #f2f7f0;
+  --ink-dim: #a8c3b0;
+  --accent: #ffb84d;
+  --accent-ink: #3a2500;
+  --green: #7ed491;
+  --danger: #ff8f7a;
+  --radius: 14px;
+  font-size: 16px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 0 14px calc(24px + env(safe-area-inset-bottom));
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+header { text-align: center; padding: 22px 0 6px; }
+h1 { margin: 0; font-size: 1.7rem; letter-spacing: 0.5px; }
+.tagline { margin: 4px 0 0; color: var(--ink-dim); }
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin: 14px 0;
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.25);
+}
+
+h2 { font-size: 1.05rem; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+.step-num {
+  background: var(--accent);
+  color: var(--accent-ink);
+  width: 1.5em; height: 1.5em;
+  border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 0.9em; font-weight: 700;
+}
+
+.hint { color: var(--ink-dim); font-size: 0.85rem; margin: 6px 0; }
+
+/* Photo */
+.photo-button {
+  display: block;
+  text-align: center;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  font-size: 1.05rem;
+  padding: 16px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  user-select: none;
+}
+.photo-button:active { transform: scale(0.98); }
+
+.photo-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 0;
+  margin: 12px 0 0;
+}
+.photo-grid li {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.photo-grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-grid .remove {
+  position: absolute;
+  top: 4px; right: 4px;
+  width: 24px; height: 24px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 0.8rem;
+  line-height: 1;
+}
+.photo-grid .overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 1.5rem;
+  pointer-events: none;
+}
+.photo-grid .overlay.pulse { animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* Status */
+.status { margin-top: 10px; font-size: 0.9rem; padding: 8px 10px; border-radius: 8px; }
+.status.busy { background: rgba(255, 184, 77, 0.15); color: var(--accent); }
+.status.ok { background: rgba(126, 212, 145, 0.12); color: var(--green); }
+.status.error { background: rgba(255, 143, 122, 0.14); color: var(--danger); }
+
+/* Chips */
+.chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 10px 0; }
+.chip {
+  background: #2c5440;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.chip button {
+  background: none; border: none; color: var(--ink-dim);
+  font-size: 0.9rem; cursor: pointer; padding: 0 2px;
+}
+.chip.conf-medium { outline: 1px dashed rgba(255, 184, 77, 0.6); }
+.chip.conf-low { outline: 1px dashed rgba(255, 143, 122, 0.7); }
+.chip.toggle { cursor: pointer; opacity: 0.45; user-select: none; }
+.chip.toggle.on { opacity: 1; background: #35664d; }
+.chip.toggle.on::before { content: "✓ "; color: var(--green); }
+.chips.readonly .chip { background: #244635; font-size: 0.82rem; padding: 5px 10px; }
+
+/* Forms */
+.add-row { display: flex; gap: 8px; margin: 8px 0; }
+.add-row input {
+  flex: 1;
+  background: #142c1f;
+  border: 1px solid #2c5440;
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 1rem;
+}
+.add-row button, button.primary, button.ghost {
+  border: none; border-radius: 8px; cursor: pointer; font-size: 1rem;
+}
+.add-row button { background: #2c5440; color: var(--ink); padding: 0 16px; }
+
+button.primary {
+  display: block;
+  width: 100%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  padding: 15px;
+  margin-top: 14px;
+  border-radius: var(--radius);
+  font-size: 1.05rem;
+}
+button.primary:active { transform: scale(0.98); }
+
+button.ghost {
+  background: none;
+  border: 1px solid #2c5440;
+  color: var(--ink-dim);
+  padding: 10px 14px;
+  margin-top: 8px;
+}
+button.ghost.small { font-size: 0.85rem; padding: 7px 12px; }
+button.ghost:disabled { color: var(--green); border-color: var(--green); }
+
+/* Pantry */
+#pantry-details { margin-top: 14px; border-top: 1px solid #2c5440; padding-top: 10px; }
+#pantry-details summary { cursor: pointer; font-weight: 600; }
+
+/* Recipes */
+.recipe { border-top: 1px solid #2c5440; padding: 14px 0; }
+.recipe:first-child { border-top: none; padding-top: 4px; }
+.recipe h3 { margin: 0 0 4px; font-size: 1.1rem; color: var(--accent); }
+.recipe .desc { margin: 0 0 6px; color: var(--ink-dim); font-size: 0.92rem; }
+.recipe .meta { font-size: 0.85rem; color: var(--ink-dim); margin: 0 0 8px; }
+.recipe h4 { margin: 8px 0 2px; font-size: 0.85rem; color: var(--ink-dim); font-weight: 600; }
+.recipe .complete { color: var(--green); font-size: 0.9rem; }
+.recipe details { margin-top: 8px; }
+.recipe summary { cursor: pointer; color: var(--accent); font-size: 0.92rem; }
+.steps { padding-left: 20px; margin: 8px 0 0; }
+.steps li { margin-bottom: 8px; font-size: 0.95rem; line-height: 1.45; }
+
+/* Shopping list */
+#shopping-list { list-style: none; padding: 0; margin: 0; }
+#shopping-list li { padding: 8px 0; border-bottom: 1px solid #2c5440; }
+#shopping-list li:last-child { border-bottom: none; }
+#shopping-list label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+#shopping-list input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--green); }
+#shopping-list li.done span { text-decoration: line-through; color: var(--ink-dim); }
+
+footer { text-align: center; padding-bottom: 20px; }
+footer button { width: 100%; }
