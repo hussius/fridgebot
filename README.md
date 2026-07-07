@@ -4,8 +4,8 @@ Snap a photo of your fridge with your phone — get recipe suggestions based on 
 
 ## How it works
 
-1. **📷 Photo** — take a picture of your open fridge (works in any mobile browser via the camera).
-2. **✅ Confirm** — Claude vision extracts an ingredient list; remove mistakes, add anything it missed.
+1. **📷 Photos** — take one or several pictures (main compartment, door shelves, freezer, pantry). Each photo is analyzed in parallel and results are merged; removing a photo removes only the ingredients it alone contributed.
+2. **✅ Confirm** — Claude vision extracts a deduped ingredient list; remove mistakes, add anything it missed.
 3. **🧂 Pantry** — tick off staples you have at home (salt, flour, sugar, spices, oil…). Saved in your browser for next time.
 4. **🍳 Recipes** — get 4 recipes ranked by fewest missing ingredients, with steps.
 5. **🛒 Shopping list** — one tap adds a recipe's missing ingredients to a persistent checklist.
@@ -46,7 +46,5 @@ Built-in protections when deployed:
 
 ## Ideas for later
 
-- Deploy behind HTTPS (required for camera access on non-localhost origins)
 - Dietary preferences / cuisine filters passed into the recipe prompt
-- Multi-photo support (fridge + freezer + pantry shelf)
 - Save favorite recipes
