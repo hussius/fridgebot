@@ -7,42 +7,39 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-// Resolves credentials from ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN,
-// or an `ant auth login` profile.
-const client = new Anthropic();
+const DEFAULT_MODEL = 'claude-opus-4-8';
+const SUPPORTED_MODELS = new Set([DEFAULT_MODEL,'claude-haiku-5-5']);
+const RECIPE_REQUEST_TTL_MS = 10 * 60 * 1000;
 
-const MODEL = "claude-opus-4-8";
-const PORT = process.env.PORT || 3000;
-
-const app = express();
-app.set("trust proxy", 1); // Railway/other PaaS run behind a reverse proxy
-app.use(express.json({ limit: "10mb" }));
-app.use(express.static(path.join(here, "public")));
-
-// Optional shared passcode: set APP_PASSCODE in the environment to require it
-// on all API calls. Unset (e.g. local dev) = no gate.
-const PASSCODE = process.env.APP_PASSCODE;
-app.use("/api", (req, res, next) => {
-  if (!PASSCODE) return next();
-  const given = req.get("x-passcode") || "";
-  const ok =
-    given.length === PASSCODE.length &&
-    crypto.timingSafeEqual(Buffer.from(given), Buffer.from(PASSCODE));
-  if (!ok) return res.status(401).json({ error: "Passcode required." });
-  next();
-});
-
-// Per-IP rate limit — each request costs real API money
-app.use(
-  "/api",
-  rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 30,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { error: "Too many requests — try again in a few minutes." },
-  })
-);
+export function modelSettings(env=process.env){
+  const vision=env.FRIDGEBOT_VISION_MODEL||DEFAULT_MODEL,text=env.FRIDGEBOT_RECIPE_MODEL||DEFAULT_MODEL;
+  if(!SUPPORTED_MODELS.has(vision)||!SUPPORTED_MODELS.has(text))throw new Error('Unsupported FridgeBot model; use claude-opus-4-8 or claude-haiku-5-5.');
+  return {vision,text};
+}
+function modelOptions(model,kind,schema){
+  const format={type:'json_schema',schema};
+  // Retain original Opus settings unless explicitly opting into the cheaper model.
+  return model==='claude-haiku-5-5' ? {model,max_tokens:kind==='vision'?4096:8192,thinking:{type:'disabled'},output_config:{effort:'low',format}} : {model,max_tokens:16000,thinking:{type:'adaptive'},output_config:{format}};
+}
+export function passcodeMatches(given,expected){
+  const a=Buffer.from(given),b=Buffer.from(expected);
+  return a.length===b.length&&crypto.timingSafeEqual(a,b);
+}
+export function createRecipeDeduper({ttl=RECIPE_REQUEST_TTL_MS,capacity=64,now=Date.now}={}){
+  const entries=new Map();
+  return function run(key,produce,keepResult){
+    const at=now();for(const [k,e] of entries)if(e.expires!==null&&e.expires<=at)entries.delete(k);
+    if(entries.has(key))return entries.get(key).promise;
+    if(entries.size>=capacity){const err=new Error('Recipe service is busy; try again in a few minutes.');err.status=503;throw err;}
+    const entry={expires:null,promise:null};
+    entry.promise=Promise.resolve().then(produce).then(value=>{if(keepResult)entry.expires=now()+ttl;else entries.delete(key);return value;},error=>{entries.delete(key);throw error;});
+    entries.set(key,entry);return entry.promise;
+  };
+}
+function cleanList(value){
+  if(!Array.isArray(value)||value.length>250||value.some(v=>typeof v!=='string'||!v.trim()||v.length>160))return null;
+  return [...new Set(value.map(v=>v.trim().toLowerCase()))];
+}
 
 const INGREDIENTS_SCHEMA = {
   type: "object",
@@ -165,24 +162,35 @@ function extractJson(response) {
     err.status = 502;
     throw err;
   }
-  return JSON.parse(text);
+  try { return JSON.parse(text); } catch { const err=new Error("Invalid model response. Please try again.");err.status=502;throw err; }
+}
+
+export function createApp({client=new Anthropic({maxRetries:0}),env=process.env,logger=console}={}){
+const models=modelSettings(env),runRecipe=createRecipeDeduper();
+const app=express();
+app.set('trust proxy',1); // Railway reverse proxy
+app.use(express.json({limit:'10mb'}));
+app.use(express.static(path.join(here,'public')));
+app.use('/api',(req,res,next)=>{res.set('Cache-Control','no-store');const expected=env.APP_PASSCODE;if(expected&&!passcodeMatches(req.get('x-passcode')||'',expected))return res.status(401).json({error:'Passcode required.'});next();});
+app.use('/api',rateLimit({windowMs:15*60*1000,limit:30,standardHeaders:true,legacyHeaders:false,message:{error:'Too many requests — try again in a few minutes.'}}));
+async function modelCall(kind,schema,messages){
+  const model=kind==='vision'?models.vision:models.text;const started=Date.now();
+  const response=await client.messages.create({...modelOptions(model,kind,schema),messages});
+  // Metadata only: no prompt, photos, ingredients, passcode, or model content.
+  logger.info(JSON.stringify({event:'fridgebot_model_usage',kind,model,input_tokens:response.usage?.input_tokens??null,output_tokens:response.usage?.output_tokens??null,cache_creation_input_tokens:response.usage?.cache_creation_input_tokens??0,cache_read_input_tokens:response.usage?.cache_read_input_tokens??0,elapsed_ms:Date.now()-started,stop_reason:response.stop_reason}));
+  return extractJson(response);
 }
 
 app.post("/api/analyze", async (req, res, next) => {
   try {
-    const image = parseDataUrl(req.body.image);
+    const image = parseDataUrl(req.body?.image);
     if (!image) {
       return res
         .status(400)
         .json({ error: "Expected { image: <data URL (jpeg/png/webp/gif)> }" });
     }
 
-    const response = await client.messages.create({
-      model: MODEL,
-      max_tokens: 16000,
-      thinking: { type: "adaptive" },
-      output_config: { format: { type: "json_schema", schema: INGREDIENTS_SCHEMA } },
-      messages: [
+    const result = await modelCall("vision", INGREDIENTS_SCHEMA, [
         {
           role: "user",
           content: [
@@ -207,10 +215,9 @@ app.post("/api/analyze", async (req, res, next) => {
             },
           ],
         },
-      ],
-    });
+      ]);
 
-    res.json(extractJson(response));
+    res.json(result);
   } catch (err) {
     next(err);
   }
@@ -218,20 +225,17 @@ app.post("/api/analyze", async (req, res, next) => {
 
 app.post("/api/recipes", async (req, res, next) => {
   try {
-    const { ingredients, pantry } = req.body;
-    if (!Array.isArray(ingredients) || ingredients.length === 0) {
+    const ingredients=cleanList(req.body?.ingredients);
+    const pantryList=req.body?.pantry===undefined?[]:cleanList(req.body.pantry);
+    const requestId=req.body?.requestId;
+    if (!ingredients?.length || !pantryList || (requestId!==undefined&&(typeof requestId!=="string"||!/^[a-f0-9-]{32,36}$/i.test(requestId)))) {
       return res
         .status(400)
         .json({ error: "Expected { ingredients: [string, ...], pantry: [string, ...] }" });
     }
-    const pantryList = Array.isArray(pantry) ? pantry : [];
-
-    const response = await client.messages.create({
-      model: MODEL,
-      max_tokens: 16000,
-      thinking: { type: "adaptive" },
-      output_config: { format: { type: "json_schema", schema: RECIPES_SCHEMA } },
-      messages: [
+    // Same exact retry ID and input coalesce; no persistent server cache.
+    const key=crypto.createHash("sha256").update(JSON.stringify([models.text,requestId??null,[...ingredients].sort(),[...pantryList].sort()])).digest("hex");
+    const result = await runRecipe(key,()=>modelCall("recipes", RECIPES_SCHEMA, [
         {
           role: "user",
           content: [
@@ -251,10 +255,9 @@ app.post("/api/recipes", async (req, res, next) => {
             "- Classify every ingredient a recipe needs into exactly one of used_ingredients (from the fridge list), pantry_used (from the pantry list), or missing_ingredients.",
           ].join("\n"),
         },
-      ],
-    });
+      ]),requestId!==undefined);
 
-    res.json(extractJson(response));
+    res.json(result);
   } catch (err) {
     next(err);
   }
@@ -274,13 +277,16 @@ app.use((err, req, res, next) => {
       .json({ error: "Rate limited by the Claude API — try again in a minute." });
   }
   if (err instanceof Anthropic.APIError) {
-    console.error("Claude API error:", err.status, err.message);
+    logger.error("Claude API error:", err.status);
     return res.status(502).json({ error: "Upstream model error. Please retry." });
   }
-  console.error(err);
-  res.status(err.status || 500).json({ error: err.message || "Internal error" });
+  logger.error("FridgeBot request error:",err.status||500,err.name);
+  res.status(err.status || 500).json({ error: err.status ? err.message : "Internal error" });
 });
 
-app.listen(PORT, () => {
-  console.log(`FridgeBot running on http://localhost:${PORT}`);
-});
+return app;
+}
+
+if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+  const port=process.env.PORT||3000;createApp().listen(port,()=>console.log(`FridgeBot running on http://localhost:${port}`));
+}

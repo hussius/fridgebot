@@ -19,6 +19,8 @@
   </header>
 
   <main>
+    <p id="offline-notice" class="status busy" role="status" hidden>You're offline. Saved ingredients, recipes and shopping list still work; photos and new recipes need internet.</p>
+    <p id="storage-notice" class="status error" role="status" hidden>Device storage is unavailable or full. Changes may not survive closing the app.</p>
     <!-- Step 1: photo -->
     <section id="step-photo" class="card">
       <h2><span class="step-num">1</span> Photograph your fridge</h2>
@@ -26,6 +28,7 @@
         📷 Add photo(s)
       </label>
       <input type="file" id="photo-input" accept="image/*" multiple hidden />
+      <button type="button" id="manual-start" class="ghost">✍️ Enter ingredients manually</button>
       <p class="hint">Take several for better coverage: main compartment, door shelves, freezer, pantry…</p>
       <ul id="photo-grid" class="photo-grid"></ul>
       <div id="analyze-status" class="status" hidden></div>
@@ -34,8 +37,8 @@
     <!-- Step 2: confirm ingredients -->
     <section id="step-ingredients" class="card" hidden>
       <h2><span class="step-num">2</span> Confirm ingredients</h2>
-      <p class="hint" id="analyze-notes"></p>
-      <p class="hint">Tap ✕ to remove mistakes, add anything the camera missed.</p>
+      <p class="hint" id="analyze-notes" hidden></p>
+      <p class="hint">Tap ✕ to remove mistakes, add anything the camera missed. Your editable list is saved on this device; photos are not.</p>
       <ul id="ingredient-chips" class="chips"></ul>
       <form id="add-ingredient-form" class="add-row">
         <input type="text" id="add-ingredient-input" placeholder="Add ingredient…" autocomplete="off" />
@@ -53,27 +56,31 @@
       </details>
 
       <button id="get-recipes" class="primary">🍳 Suggest recipes</button>
-      <div id="recipes-status" class="status" hidden></div>
+      <button id="new-recipes" class="ghost" type="button" hidden>Suggest different recipes</button>
+      <div id="recipes-status" class="status" role="status" hidden></div>
     </section>
 
     <!-- Step 3: recipes -->
     <section id="step-recipes" class="card" hidden>
       <h2><span class="step-num">3</span> Recipes</h2>
+      <p id="recipe-stale" class="hint" hidden>These saved recipes are from an earlier ingredient or pantry list.</p>
       <div id="recipe-list"></div>
     </section>
 
     <!-- Shopping list -->
-    <section id="step-shopping" class="card" hidden>
+    <section id="step-shopping" class="card">
       <h2>🛒 Shopping list</h2>
       <ul id="shopping-list"></ul>
+      <p id="shopping-empty" class="hint" hidden>No items yet. Add ingredients below or from a recipe.</p>
+      <form id="add-shopping-form" class="add-row"><input type="text" id="add-shopping-input" placeholder="Add shopping item…" autocomplete="off" /><button type="submit">Add</button></form>
       <button id="clear-shopping" class="ghost">Clear list</button>
     </section>
   </main>
 
   <footer>
-    <button id="start-over" class="ghost" hidden>↺ Start over with a new photo</button>
+    <button id="start-over" class="ghost" hidden>↺ Start over</button>
   </footer>
 
-  <script src="app.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

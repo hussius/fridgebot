@@ -6,7 +6,9 @@
   "description": "Snap a photo of your fridge, get recipe suggestions",
   "scripts": {
     "start": "node server.js",
-    "dev": "PORT=3001 node server.js"
+    "dev": "PORT=3001 node server.js",
+    "test": "node --test tests/*.test.js",
+    "test:pwa": "node tests/pwa.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.110.0",
